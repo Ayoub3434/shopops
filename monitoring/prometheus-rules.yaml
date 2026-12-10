@@ -1,0 +1,26 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shopops-rules
+  namespace: monitoring
+  labels:
+    app: shopops
+spec:
+  groups:
+    - name: shopops.pods
+      rules:
+        - alert: PodCrashLoopBackOff
+          expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", namespace="retail"}[2m]) >= 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is in CrashLoopBackOff"
+            description: "Container {{ $labels.container }} keeps crashing and restarting."
+        - alert: UIHighCPU
+          expr: sum(rate(container_cpu_usage_seconds_total{namespace="retail", pod=~"ui-.*", container="ui"}[2m])) / sum(kube_pod_container_resource_requests{namespace="retail", pod=~"ui-.*", resource="cpu"}) > 0.8
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "UI pods use more than 80% of their CPU request"

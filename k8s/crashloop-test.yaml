@@ -1,0 +1,14 @@
+# Deliberately failing pod to trigger the CrashLoopBackOff PrometheusRule.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crashloop-test
+  namespace: retail
+spec:
+  restartPolicy: Always
+  containers:
+    - name: crash
+      image: busybox:1.36
+      command: ["/bin/sh", "-c", "echo 'crashing on purpose'; exit 1"]
+      resources:
+        requests: { cpu: 10m, memory: 8Mi }

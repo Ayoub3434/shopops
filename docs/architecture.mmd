@@ -1,0 +1,44 @@
+%% Paste into https://mermaid.live or draw.io (Arrange > Insert > Advanced > Mermaid) and export as PNG for the report.
+flowchart LR
+  Dev([Developer]) -->|git push| GH[GitHub repo 'shopops']
+  GH -->|webhook :8080| J
+
+  subgraph AWS["AWS Cloud - us-east-1 (Terraform-managed)"]
+    subgraph VPC["VPC 10.0.0.0/16 - 2 public subnets / 2 AZs"]
+      J["Jenkins EC2 t3.small<br/>Docker - Trivy - kubectl - aws-cli<br/>LabRole instance profile"]
+      subgraph EKS["Amazon EKS (2 x t3.medium)"]
+        subgraph R["ns retail"]
+          UI[ui] --- CAT[catalog]
+          UI --- CART[carts]
+          UI --- ORD[orders]
+          UI --- CHK[checkout]
+        end
+        subgraph M["ns monitoring"]
+          PROM[Prometheus] --> GRAF[Grafana]
+          PROM --> AM[Alertmanager]
+        end
+      end
+      ELB[(Classic Load Balancer)]
+    end
+    ECR[(Amazon ECR retail-ui)]
+    DDB[(DynamoDB shopops-carts)]
+    EBS[(EBS gp3 volumes)]
+    CW[CloudWatch alarm<br/>node CPU > 75%]
+    SNS[[SNS topic]]
+    LMB[Lambda incident-handler]
+    INC[(DynamoDB shopops-incidents)]
+    S3[(S3 incident reports)]
+    TF[(S3 state + DynamoDB lock)]
+  end
+
+  J -->|build, scan, push| ECR
+  J -->|kubectl set image| EKS
+  ECR -.->|image pull| UI
+  User([Customer]) --> ELB --> UI
+  CART --> DDB
+  PROM --- EBS
+  EKS -.->|EC2 metrics| CW --> SNS --> LMB
+  LMB --> INC
+  LMB --> S3
+  Terraform([Terraform]) -.-> AWS
+  Terraform -.-> TF

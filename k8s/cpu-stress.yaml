@@ -1,0 +1,22 @@
+# Optional: burns CPU on the nodes to push the CloudWatch alarm above 75%.
+# (Takes >5 min to show in CloudWatch. For the demo, ops/30-test-alarm.sh is faster.)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cpu-stress
+  namespace: retail
+spec:
+  replicas: 4
+  selector:
+    matchLabels: { app: cpu-stress }
+  template:
+    metadata:
+      labels: { app: cpu-stress }
+    spec:
+      containers:
+        - name: stress
+          image: busybox:1.36
+          command: ["/bin/sh", "-c", "while true; do :; done"]
+          resources:
+            requests: { cpu: 100m, memory: 8Mi }
+            limits: { cpu: "1", memory: 16Mi }

@@ -1,0 +1,49 @@
+# kube-prometheus-stack values, sized for 2 x t3.medium and persistent on EBS gp3.
+# The Grafana admin password is NOT stored here: it is passed with --set by ops/20-install-monitoring.sh.
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    resources:
+      requests: { cpu: 200m, memory: 600Mi }
+      limits: { memory: 1200Mi }
+    # pick up ServiceMonitors / PrometheusRules from ANY namespace, not only those labelled with the Helm release
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 2Gi
+
+grafana:
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 5Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+  service:
+    type: ClusterIP   # accessed with kubectl port-forward: no extra (paid) load balancer
+
+# EKS does not expose these control-plane components: disabling avoids permanent false "down" alerts
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }

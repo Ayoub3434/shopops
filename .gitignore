@@ -2,6 +2,8 @@
 *.tfvars
 .terraform
 *.tfstate*
+*.tfstate
+.terraform/
 *.lock.hcl
 *.log
 .vscode
@@ -13,6 +15,8 @@ kubeconfig_*
 node_modules
 dist
 .venv
+
+*.pem
 
 ort-build
 
@@ -40,3 +44,27 @@ screenshots
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+infra/terraform.tfvars
+infra/backend.hcl
+infra/build/
+crash.log
+
+# Secrets - NEVER commit
+*.pem
+*.key
+.env
+.aws/
+credentials
+grafana-password.txt
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
