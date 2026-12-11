@@ -20,3 +20,7 @@ data "aws_iam_role" "lab_role" {
 data "aws_iam_instance_profile" "lab" {
   name = "LabInstanceProfile"
 }
+
+locals {
+  reports_bucket = "${var.project}-incident-reports-${data.aws_caller_identity.current.account_id}"
+}

@@ -23,6 +23,8 @@ for i in $(seq 1 30); do
   sleep 10
 done
 
+aws s3 rb "s3://shopops-incident-reports-$(aws sts get-caller-identity --query Account --output text)" --force 2>/dev/null || true
+
 echo ">> terraform destroy"
 ( cd infra && terraform destroy -auto-approve )
 

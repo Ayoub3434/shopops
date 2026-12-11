@@ -12,7 +12,11 @@ swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 apt-get update -y
-apt-get install -y ca-certificates curl gnupg unzip git openjdk-17-jre docker.io
+apt-get install -y ca-certificates curl gnupg unzip git fontconfig wget apt-transport-https docker.io
+
+# Java 21 (Jenkins requires Java 21 or newer; Ubuntu 22.04 only ships Java 17)
+wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public | gpg --batch --yes --dearmor -o /usr/share/keyrings/adoptium.gpg
+echo "deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb $(. /etc/os-release && echo "$VERSION_CODENAME") main" > /etc/apt/sources.list.d/adoptium.list
 
 # AWS CLI v2
 curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
@@ -25,23 +29,25 @@ curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/$KUBECTL_VERSION
 chmod +x /usr/local/bin/kubectl
 
 # Trivy
-curl -fsSL https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor -o /usr/share/keyrings/trivy.gpg
+curl -fsSL https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --batch --yes --dearmor -o /usr/share/keyrings/trivy.gpg
 echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" > /etc/apt/sources.list.d/trivy.list
 
-# Jenkins LTS
-curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key -o /usr/share/keyrings/jenkins-keyring.asc
-echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" > /etc/apt/sources.list.d/jenkins.list
+# Jenkins LTS (signing key rotated in Dec 2025: use the 2026 key)
+curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key | gpg --batch --yes --dearmor -o /usr/share/keyrings/jenkins-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.gpg] https://pkg.jenkins.io/debian-stable binary/" > /etc/apt/sources.list.d/jenkins.list
 
 apt-get update -y
-apt-get install -y trivy jenkins
+apt-get install -y temurin-21-jdk trivy jenkins
 
 # Jenkins must be able to run docker
 usermod -aG docker jenkins
 usermod -aG docker ubuntu
-echo 'AWS_DEFAULT_REGION=us-east-1' >> /etc/environment
+grep -q AWS_DEFAULT_REGION /etc/environment || echo 'AWS_DEFAULT_REGION=us-east-1' >> /etc/environment
 
 systemctl enable --now docker
-systemctl restart jenkins
 systemctl enable jenkins
+systemctl restart jenkins
 
+java -version
+systemctl is-active jenkins
 echo "BOOTSTRAP DONE"

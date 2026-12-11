@@ -3,18 +3,6 @@ resource "aws_sns_topic" "alerts" {
   name = "${var.project}-alerts"
 }
 
-resource "aws_s3_bucket" "reports" {
-  bucket        = "${var.project}-incident-reports-${data.aws_caller_identity.current.account_id}"
-  force_destroy = true # destroy works even if JSON reports exist
-}
-
-resource "aws_s3_bucket_public_access_block" "reports" {
-  bucket                  = aws_s3_bucket.reports.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
 
 data "archive_file" "incident_lambda" {
   type        = "zip"
@@ -35,7 +23,7 @@ resource "aws_lambda_function" "incident_handler" {
   environment {
     variables = {
       INCIDENTS_TABLE = aws_dynamodb_table.incidents.name
-      REPORT_BUCKET   = aws_s3_bucket.reports.bucket
+      REPORT_BUCKET   = local.reports_bucket
     }
   }
 }
